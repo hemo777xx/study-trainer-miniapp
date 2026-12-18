@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Умный учебный тренажёр</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0b0f1a; --card:#141a2e; --card2:#1b2340; --text:#eef1ff; --muted:#8a93b5;
+    --accent:#7c5cff; --accent2:#22d3ee; --ok:#34d399; --bad:#fb7185; --gold:#fbbf24;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    padding-bottom:24px;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:16px;}
+  .screen{display:none;}
+  .screen.active{display:block; animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  .header{
+    padding:18px 0 6px; display:flex; align-items:center; gap:12px;
+  }
+  .logo{width:44px;height:44px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;}
+  h1{font-size:19px; font-weight:700;}
+  .sub{color:var(--muted); font-size:13px;}
+
+  .stats{display:flex; gap:10px; margin:14px 0;}
+  .stat{flex:1; background:var(--card); border-radius:14px; padding:12px; text-align:center;}
+  .stat b{display:block; font-size:20px;}
+  .stat span{color:var(--muted); font-size:12px;}
+  .badge-pro{color:var(--gold); font-size:12px; font-weight:700;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .tile{
+    background:var(--card); border:1px solid #232c4d; border-radius:16px;
+    padding:16px 14px; color:var(--text); font-size:15px; font-weight:600;
+    text-align:left; cursor:pointer; transition:transform .08s ease, border-color .12s;
+  }
+  .tile:active{transform:scale(.97); border-color:var(--accent);}
+  .tile .ico{font-size:24px; display:block; margin-bottom:8px;}
+  .tile small{display:block; color:var(--muted); font-weight:400; font-size:12px; margin-top:3px;}
+
+  .btn{
+    width:100%; border:none; border-radius:14px; padding:14px; margin-top:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff; font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .btn:active{opacity:.85;}
+  .btn.ghost{background:var(--card2); color:var(--text); border:1px solid #2a345c;}
+  .btn.warn{background:var(--card2); color:var(--bad); border:1px solid #3a2030;}
+  .btn:disabled{opacity:.5;}
+
+  .card{background:var(--card); border:1px solid #232c4d; border-radius:16px; padding:16px; margin-top:12px;}
+  h2{font-size:18px; margin:18px 0 4px;}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid #202946;}
+  .row:last-child{border-bottom:none;}
+  .row b{font-size:15px;}
+  .row .meta{color:var(--muted); font-size:12px;}
+
+  textarea{
+    width:100%; min-height:160px; background:var(--card); color:var(--text);
+    border:1px solid #2a345c; border-radius:14px; padding:14px; font-size:15px; resize:vertical;
+  }
+  textarea:focus{outline:none; border-color:var(--accent);}
+  .hint{color:var(--muted); font-size:12px; margin-top:8px;}
+  .check{display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--muted); font-size:14px;}
+
+  .progress{height:8px; background:var(--card2); border-radius:99px; overflow:hidden; margin:10px 0 16px;}
+  .progress i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .25s ease;}
+
+  .qcard{background:var(--card); border-radius:16px; padding:18px; font-size:17px; font-weight:600; line-height:1.4;}
+  .opts{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  .opt{
+    background:var(--card); border:1px solid #2a345c; border-radius:14px;
+    padding:14px; color:var(--text); font-size:15px; text-align:left; cursor:pointer; transition:border-color .12s, background .12s;
+  }
+  .opt:active{border-color:var(--accent);}
+  .opt.correct{background:rgba(52,211,153,.14); border-color:var(--ok);}
+  .opt.wrong{background:rgba(251,113,133,.14); border-color:var(--bad);}
+
+  .result-emoji{font-size:52px; text-align:center; margin-top:26px;}
+  .result-score{text-align:center; font-size:26px; font-weight:800; margin-top:8px;}
+  .result-sub{text-align:center; color:var(--muted); margin-top:6px;}
+
+  .medal{font-size:18px; width:30px; flex:none;}
+  .toprow{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #202946; font-size:15px;}
+  .toprow:last-child{border-bottom:none;}
+  .toprow .pts{margin-left:auto; font-weight:700; color:var(--accent2);}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .chip{
+    background:var(--card); border:1px solid #2a345c; color:var(--text);
+    border-radius:99px; padding:10px 16px; font-size:14px; cursor:pointer;
+  }
+  .chip.on{border-color:var(--accent); background:rgba(124,92,255,.16);}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:#2a345c; color:#fff; padding:12px 18px; border-radius:12px; font-size:14px;
+    opacity:0; transition:.25s ease; pointer-events:none; z-index:99; max-width:88%; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.err{background:#7f1d3a;}
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,8,18,.82); display:none;
+    align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .spinner{width:44px;height:44px;border-radius:50%;border:4px solid #2a345c;border-top-color:var(--accent2);animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .back{color:var(--muted); background:none; border:none; font-size:15px; padding:0; cursor:pointer; margin-top:14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= ГЛАВНАЯ ================= -->
+  <section class="screen active" id="scr-home">
+    <div class="header">
+      <div class="logo">🤖</div>
+      <div>
+        <h1 id="greet">Привет!</h1>
+        <div class="sub">Умный учебный тренажёр</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="st-points">0</b><span>очков</span></div>
+      <div class="stat"><b id="st-gens">–</b><span>генераций</span></div>
+      <div class="stat"><b id="st-pro">FREE</b><span>тариф</span></div>
+    </div>
+    <div class="grid">
+      <button class="tile" onclick="goCreate()"><span class="ico">✨</span>Создать квиз<small>из любого текста</small></button>
+      <button class="tile" onclick="goQuizzes()"><span class="ico">📚</span>Мои конспекты<small id="q-count">—</small></button>
+      <button class="tile" onclick="goTop()"><span class="ico">🏆</span>Рейтинг<small>топ-10 игроков</small></button>
+      <button class="tile" onclick="goShop()"><span class="ico">⭐️</span>Магазин<small>PRO и генерации</small></button>
+      <button class="tile" onclick="goSettings()"><span class="ico">⚙️</span>Настройки<small>напоминания</small></button>
+      <button class="tile" onclick="goHelp()"><span class="ico">📖</span>Как играть<small>30 секунд</small></button>
+    </div>
+  </section>
+
+  <!-- ================= СОЗДАНИЕ ================= -->
+  <section class="screen" id="scr-create">
+    <h2>✨ Новый квиз</h2>
+    <div class="card" style="padding:12px;">
+      <textarea id="src-text" placeholder="Вставьте текст лекции, параграф учебника, конспект… (от 50 символов)"></textarea>
+      <label class="check"><input type="checkbox" id="hardcore"> Повышенная сложность</label>
+      <div class="hint">Free: до 3000 символов и 5 вопросов. PRO: до 15000 и 10 вопросов.</div>
+    </div>
+    <button class="btn" id="gen-btn" onclick="submitGenerate()">🧠 Сгенерировать</button>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= КВИЗ ================= -->
+  <section class="screen" id="scr-quiz">
+    <h2 id="quiz-topic" style="margin-top:10px;">Тема</h2>
+    <div class="sub" id="quiz-counter">Вопрос 1 из 5</div>
+    <div class="progress"><i id="quiz-bar" style="width:0%"></i></div>
+    <div class="qcard" id="quiz-question">…</div>
+    <div class="opts" id="quiz-opts"></div>
+  </section>
+
+  <!-- ================= РЕЗУЛЬТАТ ================= -->
+  <section class="screen" id="scr-result">
+    <div class="result-emoji" id="res-emoji">🎉</div>
+    <div class="result-score" id="res-score">5 / 5</div>
+    <div class="result-sub" id="res-sub">Отличная работа!</div>
+    <div class="card" style="text-align:center;">
+      <b id="res-points">+50 очков</b>
+      <div class="hint" id="res-reminder">⏰ Напоминание о повторении запланировано</div>
+    </div>
+    <button class="btn" onclick="replayWrong()" id="res-replay">🔁 Повторить ошибки</button>
+    <button class="btn ghost" onclick="goCreate()">✨ Новый квиз</button>
+    <button class="btn ghost" onclick="challengeFriend()">⚔️ Бросить вызов другу</button>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= МОИ КОНСПЕКТЫ ================= -->
+  <section class="screen" id="scr-quizzes">
+    <h2>📚 Мои конспекты</h2>
+    <div class="card" id="quizzes-list"><div class="hint">Загрузка…</div></div>
+    <button class="btn" onclick="goCreate()">✨ Создать новый</button>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= РЕЙТИНГ ================= -->
+  <section class="screen" id="scr-top">
+    <h2>🏆 Топ игроков</h2>
+    <div class="card" id="top-list"><div class="hint">Загрузка…</div></div>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= МАГАЗИН ================= -->
+  <section class="screen" id="scr-shop">
+    <h2>⭐️ Магазин</h2>
+    <div class="card">
+      <div class="row"><div><b>📦 Пакет «Плюс»</b><div class="meta">+15 генераций навсегда</div></div><b style="color:var(--gold)">50 ⭐</b></div>
+      <button class="btn" onclick="buy('pack_15')">Купить за 50 звёзд</button>
+    </div>
+    <div class="card">
+      <div class="row"><div><b>👑 Подписка PRO</b><div class="meta">30 дней: безлимит, 15000 симв., 10 вопросов</div></div><b style="color:var(--gold)">199 ⭐</b></div>
+      <button class="btn" onclick="buy('pro_30')">Купить за 199 звёзд</button>
+    </div>
+    <div class="hint" style="margin-top:10px;">Счёт откроется в чате с ботом — оплатите его звёздами Telegram.</div>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= НАСТРОЙКИ ================= -->
+  <section class="screen" id="scr-settings">
+    <h2>⚙️ Напоминания</h2>
+    <div class="card">
+      <div class="hint" style="margin-top:0;">Как часто напоминать повторять квизы (интервальное повторение):</div>
+      <div class="chips" id="interval-chips"></div>
+    </div>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+  <!-- ================= ПОМОЩЬ ================= -->
+  <section class="screen" id="scr-help">
+    <h2>📖 Как играть</h2>
+    <div class="card" style="line-height:1.6;">
+      <b>1.</b> Вставьте текст учебного материала — ИИ составит конспект и тест.<br><br>
+      <b>2.</b> Пройдите квиз: за каждый верный ответ <b>+10 очков</b>.<br><br>
+      <b>3.</b> Повторяйте по напоминаниям (1 → 3 → 7 → 14 дней) — так знания уходят в долговременную память.<br><br>
+      <b>4.</b> Бросьте вызов другу: он пройдёт тот же квиз по ссылке, а вы сравните счёт в рейтинге.
+    </div>
+    <button class="back" onclick="goHome()">← На главную</button>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="overlay" id="overlay"><div class="spinner"></div><div class="hint" id="overlay-text">Генерируем квиз…</div></div>
+
+<script>
+/* ============================================================
+   НАСТРОЙКА: адрес API.
+   - для локальной разработки: http://localhost:8000/api
+   - после ngrok:              https://ВАШ-ДОМЕН.ngrok-free.app/api
+   Меняется в ОДНОМ месте здесь и перезаливается на Pages.
+   ============================================================ */
+const API_URL = "https://outweigh-busboy-astound.ngrok-free.dev/api";
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
+
+const initData = tg ? (tg.initData || "") : "";
+const BOT_USERNAME = "study_trainer_bot";
+
+/* ---------- состояние ---------- */
+let me = null;            // профиль пользователя
+let quiz = null;          // текущий квиз {quiz_id, topic, summary, questions}
+let qIndex = 0;           // индекс текущего вопроса
+let answers = [];         // выбор пользователя по каждому вопросу
+let lastResult = null;    // результат финиша (для «повторить ошибки»)
+let replayMode = false;   // мини-квиз «повторить ошибки» (без очков)
+
+/* ---------- утилиты ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let toastTimer = null;
+function toast(msg, isErr) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = "toast"), 3200);
+}
+function overlay(show, text) {
+  $("overlay-text").textContent = text || "";
+  $("overlay").className = "overlay" + (show ? " show" : "");
+}
+function haptic(kind) {
+  if (!tg || !tg.HapticFeedback) return;
+  try {
+    if (kind === "ok") tg.HapticFeedback.notificationOccurred("success");
+    else if (kind === "bad") tg.HapticFeedback.notificationOccurred("error");
+    else tg.HapticFeedback.impactOccurred("light");
+  } catch (e) {}
+}
+
+/* ---------- HTTP ---------- */
+async function api(path, method = "GET", body = null) {
+  const headers = {
+    "ngrok-skip-browser-warning": "1",     // ngrok: без этого встречная страница ломает ответ
+    "Authorization": "tma " + initData,
+  };
+  if (body) headers["Content-Type"] = "application/json";
+  let res;
+  try {
+    res = await fetch(API_URL + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) {
+    throw new Error("Сервер недоступен. Запущен ли бот?");
+  }
+  let data = {};
+  try { data = await res.json(); } catch (e) { data = { detail: "Некорректный ответ сервера" }; }
+  if (!res.ok) throw new Error(data.detail || "Ошибка сервера (" + res.status + ")");
+  return data;
+}
+
+/* ---------- навигация ---------- */
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  if (tg && tg.BackButton) {
+    if (id === "scr-home") tg.BackButton.hide();
+    else { tg.BackButton.show(); tg.BackButton.onClick(goHome); }
+  }
+  window.scrollTo(0, 0);
+}
+function goHome()    { show("scr-home"); loadHome(); }
+function goCreate()  { show("scr-create"); }
+function goQuizzes() { show("scr-quizzes"); loadQuizzes(); }
+function goTop()     { show("scr-top"); loadTop(); }
+function goShop()    { show("scr-shop"); }
+function goHelp()    { show("scr-help"); }
+function goSettings(){ show("scr-settings"); renderSettings(); }
+
+/* ---------- главная ---------- */
+async function loadHome() {
+  try {
+    me = await api("/me");
+    $("greet").textContent = "Привет, " + (me.first_name || "друг") + "!";
+    $("st-points").textContent = me.points;
+    $("st-gens").textContent = me.is_pro ? "∞" : (me.free_left + me.extra_generations);
+    $("st-pro").textContent = me.is_pro ? "PRO 👑" : "FREE";
+    $("st-pro").style.color = me.is_pro ? "var(--gold)" : "var(--muted)";
+    try {
+      const list = await api("/quizzes");
+      $("q-count").textContent = list.length ? (list.length + " конспект(ов)") : "пока пусто";
+    } catch (e) {}
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- создание ---------- */
+async function submitGenerate() {
+  const text = $("src-text").value.trim();
+  if (text.length < 50) { toast("Материал слишком короткий (минимум 50 символов)", true); return; }
+  const btn = $("gen-btn");
+  btn.disabled = true;
+  overlay(true, "Нейросеть читает материал и составляет тест…");
+  try {
+    quiz = await api("/generate", "POST", { text, hardcore: $("hardcore").checked });
+    haptic("ok");
+    startQuiz(quiz);
+  } catch (e) {
+    toast(e.message, true);
+    haptic("bad");
+  } finally {
+    btn.disabled = false;
+    overlay(false);
+  }
+}
+
+/* ---------- прохождение ---------- */
+function startQuiz(q) {
+  quiz = q;
+  qIndex = 0;
+  answers = new Array(q.questions.length).fill(-1);
+  replayMode = false;
+  show("scr-quiz");
+  renderQuestion();
+}
+function renderQuestion() {
+  const total = quiz.questions.length;
+  const q = quiz.questions[qIndex];
+  $("quiz-topic").textContent = quiz.topic;
+  $("quiz-counter").textContent = "Вопрос " + (qIndex + 1) + " из " + total;
+  $("quiz-bar").style.width = (qIndex / total * 100) + "%";
+  $("quiz-question").textContent = q.question;
+  const box = $("quiz-opts");
+  box.innerHTML = "";
+  q.options.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = "<b style='color:var(--accent2)'>" + "1234"[i] + ".</b> " + esc(opt);
+    b.onclick = () => pick(i, b);
+    box.appendChild(b);
+  });
+}
+function pick(i, btn) {
+  answers[qIndex] = i;
+  haptic("light");
+  qIndex++;
+  if (qIndex < quiz.questions.length) renderQuestion();
+  else finishQuiz();
+}
+
+/* ---------- финиш ---------- */
+async function finishQuiz() {
+  overlay(true, "Проверяем ответы…");
+  try {
+    if (replayMode) {
+      // Мини-квиз «повторить ошибки» — очки на сервере НЕ начисляются
+      overlay(false);
+      showReplayResult();
+      return;
+    }
+    lastResult = await api("/quiz/" + quiz.quiz_id + "/finish", "POST", { answers });
+    overlay(false);
+    showResult();
+  } catch (e) {
+    overlay(false);
+    toast(e.message, true);
+  }
+}
+
+/* ---------- результат ---------- */
+function showResult() {
+  const r = lastResult;
+  const perfect = r.score === r.total;
+  $("res-emoji").textContent = perfect ? "🎉" : (r.score >= r.total / 2 ? "👏" : "💪");
+  $("res-score").textContent = r.score + " / " + r.total;
+  $("res-sub").textContent = perfect ? "Идеально! Материал усвоен." : (r.score >= r.total / 2 ? "Хороший результат!" : "Есть над чем поработать — повторите ошибки.");
+  $("res-points").textContent = "+" + r.points_added + " очков (всего: " + r.points_total + ")";
+  $("res-replay").style.display = r.wrong_indices.length ? "block" : "none";
+  haptic(perfect ? "ok" : "bad");
+  show("scr-result");
+}
+
+/* «Повторить ошибки»: локальный мини-квиз без очков */
+function replayWrong() {
+  if (!lastResult || !lastResult.wrong_indices.length) return;
+  const wrongOnly = {
+    quiz_id: quiz.quiz_id,
+    topic: quiz.topic + " (повторение)",
+    questions: lastResult.wrong_indices.map(i => quiz.questions[i]),
+    _key: lastResult.wrong_indices.map(i => lastResult.key[i]),
+  };
+  replayMode = true;
+  startQuiz(wrongOnly);
+}
+function showReplayResult() {
+  let right = 0;
+  answers.forEach((a, i) => { if (a === quiz._key[i]) right++; });
+  const perfect = right === quiz.questions.length;
+  $("res-emoji").textContent = perfect ? "🎯" : "🔁";
+  $("res-score").textContent = right + " / " + quiz.questions.length;
+  $("res-sub").textContent = perfect ? "Ошибки закрыты! Материал усвоен." : "Почти! Попробуйте ещё раз.";
+  $("res-points").textContent = "Повторение — очки не начисляются";
+  $("res-reminder").textContent = "";
+  $("res-replay").style.display = "none";
+  haptic(perfect ? "ok" : "bad");
+  show("scr-result");
+}
+
+/* Вызов другу: открываем стандартный диалог «Поделиться» Telegram */
+function challengeFriend() {
+  const url = "https://t.me/" + BOT_USERNAME + "?startapp=quiz_" + quiz.quiz_id;
+  const text = "⚔️ Я прошёл квиз по теме «" + quiz.topic + "»! Сможешь набрать больше?";
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text));
+  } else {
+    toast("Откройте мини-апп внутри Telegram, чтобы поделиться", true);
+  }
+}
+
+/* ---------- мои конспекты ---------- */
+async function loadQuizzes() {
+  const box = $("quizzes-list");
+  box.innerHTML = '<div class="hint">Загрузка…</div>';
+  try {
+    const list = await api("/quizzes");
+    if (!list.length) { box.innerHTML = '<div class="hint">Пока пусто. Создайте первый квиз!</div>'; return; }
+    box.innerHTML = "";
+    list.forEach(q => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML =
+        "<div><b>" + esc(q.topic) + "</b><div class='meta'>#" + q.quiz_id + " · " + esc(q.created_at) + "</div></div>";
+      const actions = document.createElement("div");
+      actions.style.display = "flex"; actions.style.gap = "8px";
+      const play = document.createElement("button");
+      play.className = "chip"; play.textContent = "🚀 Играть";
+      play.onclick = () => openQuiz(q.quiz_id);
+      const del = document.createElement("button");
+      del.className = "chip"; del.textContent = "🗑";
+      del.onclick = () => deleteQuiz(q.quiz_id);
+      actions.append(play, del);
+      row.appendChild(actions);
+      box.appendChild(row);
+    });
+  } catch (e) { box.innerHTML = ""; toast(e.message, true); }
+}
+async function openQuiz(id) {
+  overlay(true, "Загружаем квиз…");
+  try {
+    const q = await api("/quiz/" + id);
+    overlay(false);
+    startQuiz(q);
+  } catch (e) {
+    overlay(false);
+    toast(e.message, true);
+  }
+}
+async function deleteQuiz(id) {
+  if (!confirm("Удалить квиз #" + id + "?")) return;
+  try {
+    await api("/quiz/" + id, "DELETE");
+    toast("Квиз удалён");
+    loadQuizzes();
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- рейтинг ---------- */
+async function loadTop() {
+  const box = $("top-list");
+  box.innerHTML = '<div class="hint">Загрузка…</div>';
+  try {
+    const list = await api("/top");
+    if (!list.length) { box.innerHTML = '<div class="hint">Таблица пуста.</div>'; return; }
+    box.innerHTML = "";
+    const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    list.forEach(u => {
+      const row = document.createElement("div");
+      row.className = "toprow";
+      row.innerHTML =
+        "<span class='medal'>" + (medals[u.place] || u.place + ".") + "</span>" +
+        "<span>" + esc(u.username) + "</span>" +
+        "<span class='pts'>" + u.points + "</span>";
+      box.appendChild(row);
+    });
+  } catch (e) { box.innerHTML = ""; toast(e.message, true); }
+}
+
+/* ---------- магазин ---------- */
+async function buy(item) {
+  overlay(true, "Открываем счёт…");
+  try {
+    const res = await api("/shop/buy", "POST", { item });
+    overlay(false);
+    haptic("ok");
+    toast(res.detail || "Счёт отправлен в чат");
+  } catch (e) {
+    overlay(false);
+    haptic("bad");
+    toast(e.message, true);
+  }
+}
+
+/* ---------- настройки ---------- */
+const INTERVALS = [[24, "1 день"], [72, "3 дня"], [168, "7 дней"], [336, "14 дней"]];
+function renderSettings() {
+  const box = $("interval-chips");
+  box.innerHTML = "";
+  INTERVALS.forEach(([h, label]) => {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (me && me.reminder_interval === h ? " on" : "");
+    chip.textContent = label;
+    chip.onclick = async () => {
+      try {
+        await api("/settings/interval", "POST", { hours: h });
+        if (me) me.reminder_interval = h;
+        renderSettings();
+        haptic("ok");
+        toast("Интервал: напоминание каждые " + label);
+      } catch (e) { toast(e.message, true); }
+    };
+    box.appendChild(chip);
+  });
+}
+
+/* ---------- старт ---------- */
+(async function init() {
+  // Deep-link вызова от друга: t.me/bot?startapp=quiz_5 → start_param = "quiz_5"
+  const startParam = tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : null;
+  goHome();
+  if (startParam && startParam.startsWith("quiz_")) {
+    const id = parseInt(startParam.split("_")[1], 10);
+    if (id) {
+      setTimeout(() => openQuiz(id), 400); // даём главной странице прогрузиться
+    }
+  }
+})();
+</script>
+</body>
+</html>
