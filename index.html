@@ -291,7 +291,7 @@ function haptic(kind) {
 async function api(path, method = "GET", body = null) {
   const headers = {
     "bypass-tunnel-reminder": "1",         // localtunnel: без этого отдаёт страницу-заглушку вместо JSON
-    "Authorization": "tma " + initData,
+    ...(initData ? { "Authorization": "tma " + initData } : {}),  // пустой initData → dev-режим на сервере
   };
   if (body) headers["Content-Type"] = "application/json";
   let res;
