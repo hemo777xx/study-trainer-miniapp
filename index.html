@@ -246,7 +246,12 @@
    - после ngrok:              https://ВАШ-ДОМЕН.ngrok-free.app/api
    Меняется в ОДНОМ месте здесь и перезаливается на Pages.
    ============================================================ */
-const API_URL = "https://study-trainer.loca.lt/api";
+// Адрес бэкенда. По умолчанию — публичный API.
+// Флаг "?api=local" в адресе страницы (кнопка меню в dev-режиме) переключает
+// на локальный API — для тестирования из Telegram Desktop на своём ПК.
+const API_URL = new URLSearchParams(location.search).get("api") === "local"
+  ? "http://localhost:8000/api"
+  : "https://study-trainer.loca.lt/api";
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }
