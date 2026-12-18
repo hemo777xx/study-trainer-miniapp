@@ -290,7 +290,7 @@ function haptic(kind) {
 /* ---------- HTTP ---------- */
 async function api(path, method = "GET", body = null) {
   const headers = {
-    "ngrok-skip-browser-warning": "1",     // ngrok: без этого встречная страница ломает ответ
+    "bypass-tunnel-reminder": "1",         // localtunnel: без этого отдаёт страницу-заглушку вместо JSON
     "Authorization": "tma " + initData,
   };
   if (body) headers["Content-Type"] = "application/json";
