@@ -6,15 +6,27 @@
 <title>Умный учебный тренажёр</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  /* ================= ДИЗАЙН-СИСТЕМА =================
+     Роли цвета (одно значение — один цвет):
+       --bg/--surface/--surface2 : фон страницы и поверхности
+       --text/--muted            : текст и вторичный текст
+       --accent                  : единственный акцент (циан из бренда)
+       --ok/--bad                : состояния верно/неверно
+       --star                    : только Telegram-звёзды и PRO
+     Радиусы: --r1 10 (инпуты, тосты), --r2 14 (кнопки, опции),
+     --r3 18 (панели), pill 99 (чипы, прогресс). */
   :root{
-    --bg:#0b0f1a; --card:#141a2e; --card2:#1b2340; --text:#eef1ff; --muted:#8a93b5;
-    --accent:#7c5cff; --accent2:#22d3ee; --ok:#34d399; --bad:#fb7185; --gold:#fbbf24;
+    --bg:#0e1117; --surface:#171b26; --surface2:#1f2533; --line:#262d3d;
+    --text:#e8ecf4; --muted:#97a0b5;
+    --accent:#22d3ee; --accent-down:#17b6d6; --on-accent:#06202a;
+    --ok:#34d399; --bad:#f87171; --star:#fbbf24;
+    --r1:10px; --r2:14px; --r3:18px;
   }
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
   body{
     background:var(--bg); color:var(--text);
-    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
     padding-bottom:24px;
   }
   .wrap{max-width:520px; margin:0 auto; padding:16px;}
@@ -22,101 +34,143 @@
   .screen.active{display:block; animation:fade .18s ease;}
   @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
 
-  .header{
-    padding:18px 0 6px; display:flex; align-items:center; gap:12px;
-  }
-  .logo{width:44px;height:44px;border-radius:12px;
-    background:linear-gradient(135deg,var(--accent),var(--accent2));
-    display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;}
-  h1{font-size:19px; font-weight:700;}
+  h1{font-size:20px; font-weight:700; letter-spacing:-.01em;}
+  h2{font-size:18px; font-weight:700; letter-spacing:-.01em; margin:18px 0 10px;}
   .sub{color:var(--muted); font-size:13px;}
+  svg.ic{width:22px; height:22px; flex:none; stroke:currentColor; fill:none;
+         stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
 
-  .stats{display:flex; gap:10px; margin:14px 0;}
-  .stat{flex:1; background:var(--card); border-radius:14px; padding:12px; text-align:center;}
-  .stat b{display:block; font-size:20px;}
+  /* ---------- шапка ---------- */
+  .header{padding:14px 0 4px; display:flex; align-items:center; gap:12px;}
+  .logo{width:46px; height:46px; border-radius:var(--r2); object-fit:cover; flex:none; display:block;}
+
+  /* ---------- статистика одной строкой ---------- */
+  .stats{display:flex; background:var(--surface); border:1px solid var(--line);
+         border-radius:var(--r3); margin:14px 0;}
+  .stat{flex:1; padding:12px 8px; text-align:center;}
+  .stat + .stat{border-left:1px solid var(--line);}
+  .stat b{display:block; font-size:19px; font-weight:700;}
   .stat span{color:var(--muted); font-size:12px;}
-  .badge-pro{color:var(--gold); font-size:12px; font-weight:700;}
+  .badge-pro{color:var(--star); font-weight:700;}
 
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
-  .tile{
-    background:var(--card); border:1px solid #232c4d; border-radius:16px;
-    padding:16px 14px; color:var(--text); font-size:15px; font-weight:600;
-    text-align:left; cursor:pointer; transition:transform .08s ease, border-color .12s;
+  /* ---------- главное действие ---------- */
+  .cta{
+    width:100%; text-align:left; background:var(--accent); color:var(--on-accent);
+    border:none; border-radius:var(--r3); padding:18px 16px; cursor:pointer;
+    font-size:17px; font-weight:700;
   }
-  .tile:active{transform:scale(.97); border-color:var(--accent);}
-  .tile .ico{font-size:24px; display:block; margin-bottom:8px;}
-  .tile small{display:block; color:var(--muted); font-weight:400; font-size:12px; margin-top:3px;}
+  .cta small{display:block; font-size:13px; font-weight:500; opacity:.8; margin-top:3px;}
+  .cta:active{background:var(--accent-down);}
 
+  /* ---------- разделы списком ---------- */
+  .menu{background:var(--surface); border:1px solid var(--line);
+        border-radius:var(--r3); margin-top:12px; overflow:hidden;}
+  .menu button{
+    width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+    background:none; border:none; border-bottom:1px solid var(--line);
+    padding:14px 16px; color:var(--text); font-size:15px; font-weight:600; cursor:pointer;
+  }
+  .menu button:last-child{border-bottom:none;}
+  .menu button:active{background:var(--surface2);}
+  .menu .mi{color:var(--muted);}
+  .menu small{display:block; color:var(--muted); font-weight:400; font-size:12px; margin-top:1px;}
+  .menu .chev{margin-left:auto; color:var(--muted); width:18px; height:18px;}
+
+  /* ---------- кнопки ---------- */
   .btn{
-    width:100%; border:none; border-radius:14px; padding:14px; margin-top:10px;
-    background:linear-gradient(135deg,var(--accent),var(--accent2));
-    color:#fff; font-size:16px; font-weight:700; cursor:pointer;
+    width:100%; border:none; border-radius:var(--r2); padding:14px; margin-top:10px;
+    background:var(--accent); color:var(--on-accent); font-size:16px; font-weight:700; cursor:pointer;
   }
-  .btn:active{opacity:.85;}
-  .btn.ghost{background:var(--card2); color:var(--text); border:1px solid #2a345c;}
-  .btn.warn{background:var(--card2); color:var(--bad); border:1px solid #3a2030;}
+  .btn:active{background:var(--accent-down);}
+  .btn.ghost{background:var(--surface); color:var(--text); border:1px solid var(--line);}
+  .btn.ghost:active{background:var(--surface2);}
+  .btn.warn{background:var(--surface); color:var(--bad); border:1px solid var(--line);}
   .btn:disabled{opacity:.5;}
 
-  .card{background:var(--card); border:1px solid #232c4d; border-radius:16px; padding:16px; margin-top:12px;}
-  h2{font-size:18px; margin:18px 0 4px;}
-  .row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid #202946;}
+  /* ---------- клавиатурный фокус (правило 27) ---------- */
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  textarea:focus-visible{outline:none;}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r3); padding:16px; margin-top:12px;}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--line);}
   .row:last-child{border-bottom:none;}
   .row b{font-size:15px;}
   .row .meta{color:var(--muted); font-size:12px;}
 
   textarea{
-    width:100%; min-height:160px; background:var(--card); color:var(--text);
-    border:1px solid #2a345c; border-radius:14px; padding:14px; font-size:15px; resize:vertical;
+    width:100%; min-height:160px; background:var(--surface2); color:var(--text);
+    border:1px solid var(--line); border-radius:var(--r1); padding:14px; font-size:15px; resize:vertical;
   }
-  textarea:focus{outline:none; border-color:var(--accent);}
+  textarea:focus{border-color:var(--accent);}
   .hint{color:var(--muted); font-size:12px; margin-top:8px;}
-  .check{display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--muted); font-size:14px;}
+  .check{display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--text); font-size:14px; cursor:pointer;}
+  .check input{accent-color:var(--accent); width:16px; height:16px;}
 
-  .progress{height:8px; background:var(--card2); border-radius:99px; overflow:hidden; margin:10px 0 16px;}
-  .progress i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .25s ease;}
-
-  .qcard{background:var(--card); border-radius:16px; padding:18px; font-size:17px; font-weight:600; line-height:1.4;}
+  /* ---------- квиз ---------- */
+  .progress{height:8px; background:var(--surface2); border-radius:99px; overflow:hidden; margin:10px 0 16px;}
+  .progress i{display:block; height:100%; background:var(--accent); transition:width .25s ease;}
+  .qcard{background:var(--surface); border:1px solid var(--line); border-radius:var(--r3);
+         padding:18px; font-size:17px; font-weight:600; line-height:1.45;}
   .opts{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
   .opt{
-    background:var(--card); border:1px solid #2a345c; border-radius:14px;
-    padding:14px; color:var(--text); font-size:15px; text-align:left; cursor:pointer; transition:border-color .12s, background .12s;
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r2);
+    padding:14px; color:var(--text); font-size:15px; text-align:left; cursor:pointer;
+    transition:border-color .12s, background .12s;
   }
   .opt:active{border-color:var(--accent);}
-  .opt.correct{background:rgba(52,211,153,.14); border-color:var(--ok);}
-  .opt.wrong{background:rgba(251,113,133,.14); border-color:var(--bad);}
+  .opt .n{color:var(--muted); font-weight:700; flex:none;}
+  .opt.correct{background:rgba(52,211,153,.12); border-color:var(--ok);}
+  .opt.wrong{background:rgba(248,113,113,.12); border-color:var(--bad);}
 
-  .result-emoji{font-size:52px; text-align:center; margin-top:26px;}
-  .result-score{text-align:center; font-size:26px; font-weight:800; margin-top:8px;}
+  /* ---------- результат ---------- */
+  .result-score{text-align:center; font-size:40px; font-weight:800; margin-top:22px; letter-spacing:-.02em;}
   .result-sub{text-align:center; color:var(--muted); margin-top:6px;}
 
-  .medal{font-size:18px; width:30px; flex:none;}
-  .toprow{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #202946; font-size:15px;}
+  /* ---------- рейтинг ---------- */
+  .medal{font-size:17px; width:30px; flex:none; text-align:center;}
+  .toprow{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px;}
   .toprow:last-child{border-bottom:none;}
-  .toprow .pts{margin-left:auto; font-weight:700; color:var(--accent2);}
+  .toprow .pts{margin-left:auto; font-weight:700;}
 
   .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
   .chip{
-    background:var(--card); border:1px solid #2a345c; color:var(--text);
+    background:var(--surface2); border:1px solid var(--line); color:var(--text);
     border-radius:99px; padding:10px 16px; font-size:14px; cursor:pointer;
   }
-  .chip.on{border-color:var(--accent); background:rgba(124,92,255,.16);}
+  .chip:active{background:var(--line);}
+  .chip.on{border-color:var(--accent); color:var(--accent); background:rgba(34,211,238,.08);}
+  .chip.small{padding:6px 12px; font-size:13px;}
+
+  /* ---------- скелетоны (правило 26) ---------- */
+  .skel{background:var(--surface2); border-radius:var(--r1); animation:pulse 1.2s ease infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.45;}}
+
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:18px 8px;}
 
   .toast{
     position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
-    background:#2a345c; color:#fff; padding:12px 18px; border-radius:12px; font-size:14px;
+    background:#2b3345; color:#fff; padding:12px 18px; border-radius:var(--r1); font-size:14px;
     opacity:0; transition:.25s ease; pointer-events:none; z-index:99; max-width:88%; text-align:center;
   }
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .toast.err{background:#7f1d3a;}
 
   .overlay{
-    position:fixed; inset:0; background:rgba(5,8,18,.82); display:none;
+    position:fixed; inset:0; background:rgba(8,10,16,.85); display:none;
     align-items:center; justify-content:center; flex-direction:column; gap:14px; z-index:50;
   }
   .overlay.show{display:flex;}
-  .spinner{width:44px;height:44px;border-radius:50%;border:4px solid #2a345c;border-top-color:var(--accent2);animation:spin 1s linear infinite;}
+  .spinner{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg)}}
   .back{color:var(--muted); background:none; border:none; font-size:15px; padding:0; cursor:pointer; margin-top:14px;}
+
+  /* ---------- широкий экран (проверка 768/1440) ---------- */
+  @media (min-width:768px){
+    .wrap{padding:24px 16px;}
+    body{font-size:16.5px;}
+    .qcard{font-size:18px;}
+  }
 </style>
 </head>
 <body>
@@ -125,37 +179,40 @@
   <!-- ================= ГЛАВНАЯ ================= -->
   <section class="screen active" id="scr-home">
     <div class="header">
-      <div class="logo">🤖</div>
+      <img class="logo" src="avatar.png" alt="Логотип: робот-выпускник">
       <div>
         <h1 id="greet">Привет!</h1>
-        <div class="sub">Умный учебный тренажёр</div>
+        <div class="sub">Учебный тренажёр: конспект и тест из любого текста</div>
       </div>
     </div>
+
     <div class="stats">
-      <div class="stat"><b id="st-points">0</b><span>очков</span></div>
+      <div class="stat"><b id="st-points">–</b><span>очков</span></div>
       <div class="stat"><b id="st-gens">–</b><span>генераций</span></div>
-      <div class="stat"><b id="st-pro">FREE</b><span>тариф</span></div>
+      <div class="stat"><b id="st-pro">–</b><span>тариф</span></div>
     </div>
-    <div class="grid">
-      <button class="tile" onclick="goCreate()"><span class="ico">✨</span>Создать квиз<small>из любого текста</small></button>
-      <button class="tile" onclick="goQuizzes()"><span class="ico">📚</span>Мои конспекты<small id="q-count">—</small></button>
-      <button class="tile" onclick="goTop()"><span class="ico">🏆</span>Рейтинг<small>топ-10 игроков</small></button>
-      <button class="tile" onclick="goShop()"><span class="ico">⭐️</span>Магазин<small>PRO и генерации</small></button>
-      <button class="tile" onclick="goSettings()"><span class="ico">⚙️</span>Настройки<small>напоминания</small></button>
-      <button class="tile" onclick="goHelp()"><span class="ico">📖</span>Как играть<small>30 секунд</small></button>
+
+    <button class="cta" onclick="goCreate()">Создать квиз<small>из любой лекции или параграфа, за минуту</small></button>
+
+    <div class="menu">
+      <button onclick="goQuizzes()"><svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Мои конспекты<small id="q-count">—</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button onclick="goTop()"><svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg><span>Рейтинг<small>топ-10 игроков</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button onclick="goShop()"><svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Магазин<small>PRO и генерации</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button onclick="goSettings()"><svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg><span>Настройки<small>интервал напоминаний</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button onclick="goHelp()"><svg class="ic mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>Как играть<small>правила за 30 секунд</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
     </div>
   </section>
 
   <!-- ================= СОЗДАНИЕ ================= -->
   <section class="screen" id="scr-create">
-    <h2>✨ Новый квиз</h2>
-    <div class="card" style="padding:12px;">
-      <textarea id="src-text" placeholder="Вставьте текст лекции, параграф учебника, конспект… (от 50 символов)"></textarea>
+    <h2>Новый квиз</h2>
+    <div class="card">
+      <textarea id="src-text" placeholder="Вставьте текст лекции, параграф учебника, конспект… (от 50 символов)" aria-label="Текст учебного материала"></textarea>
       <label class="check"><input type="checkbox" id="hardcore"> Повышенная сложность</label>
       <div class="hint">Free: до 3000 символов и 5 вопросов. PRO: до 15000 и 10 вопросов.</div>
     </div>
-    <button class="btn" id="gen-btn" onclick="submitGenerate()">🧠 Сгенерировать</button>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <button class="btn" id="gen-btn" onclick="submitGenerate()">Сгенерировать тест</button>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= КВИЗ ================= -->
@@ -169,69 +226,68 @@
 
   <!-- ================= РЕЗУЛЬТАТ ================= -->
   <section class="screen" id="scr-result">
-    <div class="result-emoji" id="res-emoji">🎉</div>
     <div class="result-score" id="res-score">5 / 5</div>
     <div class="result-sub" id="res-sub">Отличная работа!</div>
     <div class="card" style="text-align:center;">
       <b id="res-points">+50 очков</b>
-      <div class="hint" id="res-reminder">⏰ Напоминание о повторении запланировано</div>
+      <div class="hint" id="res-reminder">Напоминание о повторении запланировано</div>
     </div>
-    <button class="btn" onclick="replayWrong()" id="res-replay">🔁 Повторить ошибки</button>
-    <button class="btn ghost" onclick="goCreate()">✨ Новый квиз</button>
-    <button class="btn ghost" onclick="challengeFriend()">⚔️ Бросить вызов другу</button>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <button class="btn" onclick="replayWrong()" id="res-replay">Повторить ошибки</button>
+    <button class="btn ghost" onclick="goCreate()">Создать новый квиз</button>
+    <button class="btn ghost" onclick="challengeFriend()">Бросить вызов другу</button>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= МОИ КОНСПЕКТЫ ================= -->
   <section class="screen" id="scr-quizzes">
-    <h2>📚 Мои конспекты</h2>
-    <div class="card" id="quizzes-list"><div class="hint">Загрузка…</div></div>
-    <button class="btn" onclick="goCreate()">✨ Создать новый</button>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <h2>Мои конспекты</h2>
+    <div class="card" id="quizzes-list"></div>
+    <button class="btn" onclick="goCreate()">Создать новый</button>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= РЕЙТИНГ ================= -->
   <section class="screen" id="scr-top">
-    <h2>🏆 Топ игроков</h2>
-    <div class="card" id="top-list"><div class="hint">Загрузка…</div></div>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <h2>Топ игроков</h2>
+    <div class="card" id="top-list"></div>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= МАГАЗИН ================= -->
   <section class="screen" id="scr-shop">
-    <h2>⭐️ Магазин</h2>
+    <h2>Магазин</h2>
     <div class="card">
-      <div class="row"><div><b>📦 Пакет «Плюс»</b><div class="meta">+15 генераций навсегда</div></div><b style="color:var(--gold)">50 ⭐</b></div>
+      <div class="row"><div><b>Пакет «Плюс»</b><div class="meta">+15 генераций навсегда</div></div><b style="color:var(--star)">50 ★</b></div>
       <button class="btn" onclick="buy('pack_15')">Купить за 50 звёзд</button>
     </div>
     <div class="card">
-      <div class="row"><div><b>👑 Подписка PRO</b><div class="meta">30 дней: безлимит, 15000 симв., 10 вопросов</div></div><b style="color:var(--gold)">199 ⭐</b></div>
+      <div class="row"><div><b>Подписка PRO</b><div class="meta">30 дней: безлимит, до 15000 символов, 10 вопросов</div></div><b style="color:var(--star)">199 ★</b></div>
       <button class="btn" onclick="buy('pro_30')">Купить за 199 звёзд</button>
     </div>
-    <div class="hint" style="margin-top:10px;">Счёт откроется в чате с ботом — оплатите его звёздами Telegram.</div>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <div class="hint" style="margin-top:10px;">Счёт откроется в чате с ботом. Оплата звёздами Telegram.</div>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= НАСТРОЙКИ ================= -->
   <section class="screen" id="scr-settings">
-    <h2>⚙️ Напоминания</h2>
+    <h2>Напоминания</h2>
     <div class="card">
-      <div class="hint" style="margin-top:0;">Как часто напоминать повторять квизы (интервальное повторение):</div>
+      <div class="hint" style="margin-top:0;">Как часто напоминать повторять квизы:</div>
       <div class="chips" id="interval-chips"></div>
     </div>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
   <!-- ================= ПОМОЩЬ ================= -->
   <section class="screen" id="scr-help">
-    <h2>📖 Как играть</h2>
+    <h2>Как играть</h2>
     <div class="card" style="line-height:1.6;">
-      <b>1.</b> Вставьте текст учебного материала — ИИ составит конспект и тест.<br><br>
+      <b>1.</b> Вставьте текст учебного материала. Нейросеть составит конспект и тест.<br><br>
       <b>2.</b> Пройдите квиз: за каждый верный ответ <b>+10 очков</b>.<br><br>
-      <b>3.</b> Повторяйте по напоминаниям (1 → 3 → 7 → 14 дней) — так знания уходят в долговременную память.<br><br>
-      <b>4.</b> Бросьте вызов другу: он пройдёт тот же квиз по ссылке, а вы сравните счёт в рейтинге.
+      <b>3.</b> Повторяйте по напоминаниям: 1, 3, 7 и 14 дней. Так знания переходят в долговременную память.<br><br>
+      <b>4.</b> Бросьте вызов другу: он пройдёт тот же квиз по ссылке, а счёт сравните в рейтинге.
     </div>
-    <button class="back" onclick="goHome()">← На главную</button>
+    <button class="back" onclick="goHome()">На главную</button>
   </section>
 
 </div>
@@ -241,14 +297,11 @@
 
 <script>
 /* ============================================================
-   НАСТРОЙКА: адрес API.
-   - для локальной разработки: http://localhost:8000/api
-   - после ngrok:              https://ВАШ-ДОМЕН.ngrok-free.app/api
-   Меняется в ОДНОМ месте здесь и перезаливается на Pages.
+   Адрес API. По умолчанию — публичный туннель.
+   Флаг "?api=local" в адресе страницы переключает на локальный
+   API (http://localhost:8000/api) — тест из Telegram Desktop.
+   Меняется в ОДНОМ месте здесь и перезаливается на хостинг.
    ============================================================ */
-// Адрес бэкенда. По умолчанию — публичный API.
-// Флаг "?api=local" в адресе страницы (кнопка меню в dev-режиме) переключает
-// на локальный API — для тестирования из Telegram Desktop на своём ПК.
 const API_URL = new URLSearchParams(location.search).get("api") === "local"
   ? "http://localhost:8000/api"
   : "https://study-trainer.loca.lt/api";
@@ -331,18 +384,31 @@ function goSettings(){ show("scr-settings"); renderSettings(); }
 
 /* ---------- главная ---------- */
 async function loadHome() {
+  // скелетоны вместо «Загрузка…»
+  $("st-points").innerHTML = '<span class="skel" style="display:inline-block;width:34px;height:19px;"></span>';
+  $("st-gens").innerHTML   = '<span class="skel" style="display:inline-block;width:34px;height:19px;"></span>';
+  $("q-count").innerHTML   = '<span class="skel" style="display:inline-block;width:96px;height:12px;"></span>';
   try {
     me = await api("/me");
     $("greet").textContent = "Привет, " + (me.first_name || "друг") + "!";
     $("st-points").textContent = me.points;
     $("st-gens").textContent = me.is_pro ? "∞" : (me.free_left + me.extra_generations);
-    $("st-pro").textContent = me.is_pro ? "PRO 👑" : "FREE";
-    $("st-pro").style.color = me.is_pro ? "var(--gold)" : "var(--muted)";
+    $("st-pro").innerHTML = me.is_pro ? '<span class="badge-pro">PRO</span>' : "FREE";
     try {
       const list = await api("/quizzes");
-      $("q-count").textContent = list.length ? (list.length + " конспект(ов)") : "пока пусто";
-    } catch (e) {}
-  } catch (e) { toast(e.message, true); }
+      $("q-count").textContent = list.length ? pluralCons(list.length) : "пока пусто";
+    } catch (e) { $("q-count").textContent = "—"; }
+  } catch (e) {
+    $("st-points").textContent = "–"; $("st-gens").textContent = "–"; $("q-count").textContent = "—";
+    toast(e.message, true);
+  }
+}
+/* 1 конспект / 2 конспекта / 5 конспектов */
+function pluralCons(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return n + " конспект";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return n + " конспекта";
+  return n + " конспектов";
 }
 
 /* ---------- создание ---------- */
@@ -386,7 +452,7 @@ function renderQuestion() {
   q.options.forEach((opt, i) => {
     const b = document.createElement("button");
     b.className = "opt";
-    b.innerHTML = "<b style='color:var(--accent2)'>" + "1234"[i] + ".</b> " + esc(opt);
+    b.innerHTML = "<span class='n'>" + (i + 1) + "</span><span>" + esc(opt) + "</span>";
     b.onclick = () => pick(i, b);
     box.appendChild(b);
   });
@@ -422,10 +488,10 @@ async function finishQuiz() {
 function showResult() {
   const r = lastResult;
   const perfect = r.score === r.total;
-  $("res-emoji").textContent = perfect ? "🎉" : (r.score >= r.total / 2 ? "👏" : "💪");
   $("res-score").textContent = r.score + " / " + r.total;
-  $("res-sub").textContent = perfect ? "Идеально! Материал усвоен." : (r.score >= r.total / 2 ? "Хороший результат!" : "Есть над чем поработать — повторите ошибки.");
+  $("res-sub").textContent = perfect ? "Идеально! Материал усвоен." : (r.score >= r.total / 2 ? "Хороший результат!" : "Есть над чем поработать. Повторите ошибки.");
   $("res-points").textContent = "+" + r.points_added + " очков (всего: " + r.points_total + ")";
+  $("res-reminder").textContent = "Напоминание о повторении запланировано";
   $("res-replay").style.display = r.wrong_indices.length ? "block" : "none";
   haptic(perfect ? "ok" : "bad");
   show("scr-result");
@@ -447,9 +513,8 @@ function showReplayResult() {
   let right = 0;
   answers.forEach((a, i) => { if (a === quiz._key[i]) right++; });
   const perfect = right === quiz.questions.length;
-  $("res-emoji").textContent = perfect ? "🎯" : "🔁";
   $("res-score").textContent = right + " / " + quiz.questions.length;
-  $("res-sub").textContent = perfect ? "Ошибки закрыты! Материал усвоен." : "Почти! Попробуйте ещё раз.";
+  $("res-sub").textContent = perfect ? "Ошибки закрыты. Материал усвоен." : "Почти! Попробуйте ещё раз.";
   $("res-points").textContent = "Повторение — очки не начисляются";
   $("res-reminder").textContent = "";
   $("res-replay").style.display = "none";
@@ -457,10 +522,10 @@ function showReplayResult() {
   show("scr-result");
 }
 
-/* Вызов другу: открываем стандартный диалог «Поделиться» Telegram */
+/* Вызов другу: стандартный диалог «Поделиться» Telegram */
 function challengeFriend() {
   const url = "https://t.me/" + BOT_USERNAME + "?startapp=quiz_" + quiz.quiz_id;
-  const text = "⚔️ Я прошёл квиз по теме «" + quiz.topic + "»! Сможешь набрать больше?";
+  const text = "Я прошёл квиз по теме «" + quiz.topic + "». Сможешь набрать больше?";
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text));
   } else {
@@ -471,10 +536,10 @@ function challengeFriend() {
 /* ---------- мои конспекты ---------- */
 async function loadQuizzes() {
   const box = $("quizzes-list");
-  box.innerHTML = '<div class="hint">Загрузка…</div>';
+  box.innerHTML = skeletonRows(3);
   try {
     const list = await api("/quizzes");
-    if (!list.length) { box.innerHTML = '<div class="hint">Пока пусто. Создайте первый квиз!</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="empty">Пока пусто. Создайте первый квиз!</div>'; return; }
     box.innerHTML = "";
     list.forEach(q => {
       const row = document.createElement("div");
@@ -484,16 +549,23 @@ async function loadQuizzes() {
       const actions = document.createElement("div");
       actions.style.display = "flex"; actions.style.gap = "8px";
       const play = document.createElement("button");
-      play.className = "chip"; play.textContent = "🚀 Играть";
+      play.className = "chip small"; play.textContent = "Играть";
       play.onclick = () => openQuiz(q.quiz_id);
       const del = document.createElement("button");
-      del.className = "chip"; del.textContent = "🗑";
+      del.className = "chip small";
+      del.setAttribute("aria-label", "Удалить квиз " + q.topic);
+      del.textContent = "Удалить";
       del.onclick = () => deleteQuiz(q.quiz_id);
       actions.append(play, del);
       row.appendChild(actions);
       box.appendChild(row);
     });
   } catch (e) { box.innerHTML = ""; toast(e.message, true); }
+}
+function skeletonRows(n) {
+  let html = "";
+  for (let i = 0; i < n; i++) html += '<div class="skel" style="height:20px;margin:14px 0;"></div>';
+  return html;
 }
 async function openQuiz(id) {
   overlay(true, "Загружаем квиз…");
@@ -518,12 +590,12 @@ async function deleteQuiz(id) {
 /* ---------- рейтинг ---------- */
 async function loadTop() {
   const box = $("top-list");
-  box.innerHTML = '<div class="hint">Загрузка…</div>';
+  box.innerHTML = skeletonRows(4);
   try {
     const list = await api("/top");
-    if (!list.length) { box.innerHTML = '<div class="hint">Таблица пуста.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="empty">Таблица пуста. Сыграйте первым!</div>'; return; }
     box.innerHTML = "";
-    const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };  // места — контент рейтинга, не кнопки
     list.forEach(u => {
       const row = document.createElement("div");
       row.className = "toprow";
@@ -566,7 +638,7 @@ function renderSettings() {
         if (me) me.reminder_interval = h;
         renderSettings();
         haptic("ok");
-        toast("Интервал: напоминание каждые " + label);
+        toast("Напоминание каждые " + label);
       } catch (e) { toast(e.message, true); }
     };
     box.appendChild(chip);
